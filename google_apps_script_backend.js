@@ -11,6 +11,7 @@
  */
 
 const FIXED_DOC_NO_REV = 'KBI/PR/QA/011-95/Rev.06';
+const KBI_SUPPLIER_PORTAL_URL = 'https://kbi-supplier-control.vercel.app/';
 
 /**
  * Entry point Web App GAS (Dual-HTML Isolation Router)
@@ -585,7 +586,7 @@ function sendSupplierEmailNotif(payload) {
   }
 
   const items = sheetToObjects_(ss.getSheetByName('Order_Items')).filter((i) => i.DN_No === dnNo);
-  const webAppUrl = ScriptApp.getService().getUrl();
+  const webAppUrl = KBI_SUPPLIER_PORTAL_URL;
 
   const itemHtmlRows = items
     .map(
