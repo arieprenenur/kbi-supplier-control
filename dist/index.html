@@ -1064,7 +1064,8 @@
           envBadge.innerHTML = '<i class="fa-solid fa-database"></i> LIVE GAS';
           envBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
         }
-        document.getElementById('demo-suppliers-panel').classList.add('hidden');
+        const demoPanel = document.getElementById('demo-suppliers-panel');
+        if (demoPanel) demoPanel.classList.add('hidden');
       }
     });
   </script>
