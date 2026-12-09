@@ -630,6 +630,10 @@ function sendSupplierEmailNotif(payload) {
           <tbody>${itemHtmlRows}</tbody>
         </table>
 
+        <p style="background:#F8FAFC; border-left:3px solid #2563EB; padding:12px 14px; margin:0 0 18px; font-size:12px; line-height:1.6;">
+          Untuk memastikan proses penerimaan berjalan lancar, mohon sertakan dokumen Delivery Note (DN) pada pengiriman dan pastikan setiap box untuk seluruh part telah dilengkapi Kanban yang sesuai. Apabila terdapat kendala yang berpotensi memengaruhi jadwal atau jumlah pengiriman, mohon segera informasikan kepada tim KBI agar dapat ditindaklanjuti dan mencegah keterlambatan maupun kekurangan pasokan.
+        </p>
+
         <p style="margin-bottom:18px;">
           <a href="${webAppUrl}" style="background:#2563EB; color:#FFFFFF; text-decoration:none; padding:10px 18px; border-radius:8px; font-weight:bold; display:inline-block;">
             Buka Portal Supplier & Download DN / Kanban

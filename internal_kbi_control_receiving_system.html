@@ -592,7 +592,7 @@
               <button type="button" onclick="document.getElementById('ppc-editor-card').classList.add('hidden')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50">
                 Batal
               </button>
-              <button type="button" onclick="publishDnToPortal()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+              <button id="publish-dn-button" type="button" onclick="publishDnToPortal()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-paper-plane"></i>
                 <span>Terbitkan DN & Generate QR Kanban</span>
               </button>
@@ -3038,6 +3038,20 @@
         return;
       }
 
+      const publishButton = document.getElementById('publish-dn-button');
+      const originalButtonHtml = publishButton ? publishButton.innerHTML : '';
+      const parseStatus = document.getElementById('pdf-parse-status');
+      if (publishButton) {
+        publishButton.disabled = true;
+        publishButton.setAttribute('aria-busy', 'true');
+        publishButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Sedang menerbitkan DN...</span>';
+      }
+      if (parseStatus) {
+        parseStatus.textContent = 'DN sedang diterbitkan dan QR Kanban sedang dibuat. Mohon tunggu...';
+        parseStatus.className = 'mt-3 text-xs font-semibold text-blue-600';
+      }
+      showToast('Sedang menerbitkan DN dan membuat QR Kanban. Mohon tunggu...', 'info');
+
       try {
         const res = await callGAS('saveNewDN', {
           header,
@@ -3052,11 +3066,26 @@
           navigateTo('monitoring');
           openPostPublishNotifModal(res.order);
         } else {
-          showToast(res.message || 'Delivery Note gagal diterbitkan.', 'error');
+          const message = res.message || 'Delivery Note gagal diterbitkan.';
+          if (parseStatus) {
+            parseStatus.textContent = message;
+            parseStatus.className = 'mt-3 text-xs font-semibold text-red-600';
+          }
+          showToast(message, 'error');
         }
       } catch (error) {
         console.error('Publish DN error:', error);
+        if (parseStatus) {
+          parseStatus.textContent = error.message || 'Delivery Note gagal diterbitkan. Periksa koneksi dan coba kembali.';
+          parseStatus.className = 'mt-3 text-xs font-semibold text-red-600';
+        }
         showToast(error.message || 'Delivery Note gagal diterbitkan. Periksa koneksi dan coba kembali.', 'error');
+      } finally {
+        if (publishButton) {
+          publishButton.disabled = false;
+          publishButton.removeAttribute('aria-busy');
+          publishButton.innerHTML = originalButtonHtml;
+        }
       }
     }
 
