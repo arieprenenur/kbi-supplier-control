@@ -2710,6 +2710,31 @@
       return '';
     }
 
+    function parsePdfEta(lines) {
+      const normalizedLines = (lines || []).map((line) => String(line || '').replace(/\s+/g, ' ').trim());
+      const labelPattern = /\bplan\s*delivery\b/i;
+      const timePattern = /\b(?:JAM\s*)?\d{1,2}\s*[.:,]\s*\d{2}(?:\s*(?:-|–|—|s\/?d|sampai|to)\s*(?:JAM\s*)?\d{1,2}\s*[.:,]\s*\d{2})?\s*(?:WIB|WITA|WIT)?\b/i;
+
+      for (let index = 0; index < normalizedLines.length; index += 1) {
+        const line = normalizedLines[index];
+        const labelMatch = labelPattern.exec(line);
+        if (!labelMatch) continue;
+
+        const afterLabel = line.slice(labelMatch.index + labelMatch[0].length);
+        const inlineTime = timePattern.exec(afterLabel);
+        if (inlineTime) {
+          const prefix = afterLabel.slice(0, inlineTime.index).replace(/^[:#-]\s*/, '').trim();
+          if (!prefix || /^ETA\s*[:#-]?$/i.test(prefix)) return inlineTime[0].trim();
+        }
+
+        for (let nextIndex = index + 1; nextIndex <= Math.min(index + 2, normalizedLines.length - 1); nextIndex += 1) {
+          const rowTime = timePattern.exec(normalizedLines[nextIndex]);
+          if (rowTime) return rowTime[0].trim();
+        }
+      }
+      return '';
+    }
+
     function extractPdfDnNumber(text, lines) {
       const normalizedText = String(text || '')
         .replace(/[／⁄]/g, '/')
@@ -2847,8 +2872,7 @@
           '(?:delivery\\s*date|tanggal\\s*(?:kirim|delivery)|tgl\\.?\\s*(?:kirim|delivery))'
         );
 
-        const etaLine = lines.find((line) => /\bETA\b|plan\s*delivery/i.test(line)) || '';
-        document.getElementById('ed-eta').value = etaLine.replace(/.*(?:ETA|plan\s*delivery)\s*[:#-]?\s*/i, '').trim();
+        document.getElementById('ed-eta').value = parsePdfEta(lines);
         const cycleLine = lines.find((line) => /\bCYCLE\b/i.test(line)) || '';
         document.getElementById('ed-cycle').value = cycleLine.replace(/.*\bCYCLE\s*[:#-]?\s*/i, '').trim();
         const orderTypeLine = lines.find((line) => /order\s*type/i.test(line)) || '';
@@ -2901,6 +2925,84 @@
     function removeDraftItem(idx) {
       draftPpcItems.splice(idx, 1);
       renderPpcItemsTable();
+    }
+
+    function openPostPublishNotifModal(order) {
+      const modal = document.getElementById('post-publish-notif-modal');
+      const subtitle = document.getElementById('notif-modal-dn-sub');
+      const body = document.getElementById('post-publish-notif-body');
+      const dnNo = String(order && order.DN_No || '').trim();
+      if (!modal || !subtitle || !body || !dnNo) {
+        throw new Error('Informasi DN berhasil diterbitkan, tetapi panel notifikasi tidak dapat dibuka.');
+      }
+
+      const supplierCode = String(order.Supplier_Code || '').trim().toUpperCase();
+      const supplier = (appState.suppliers || []).find(
+        (item) => String(item.Supplier_Code || '').trim().toUpperCase() === supplierCode
+      );
+      const supplierName = String(order.Supplier_Name || (supplier && supplier.Supplier_Name) || supplierCode);
+      const picName = String(supplier && supplier.PIC_Name || supplierName);
+      const email = String(supplier && supplier.PIC_Email || '').trim();
+      const waDigits = String(supplier && supplier.PIC_WA || '').replace(/\D/g, '');
+      const waNumber = waDigits.startsWith('0') ? `62${waDigits.slice(1)}` : waDigits;
+      const message = [
+        `Yth. ${picName},`,
+        `Delivery Note ${dnNo} dari PT. Kyoraku Blowmolding Indonesia telah diterbitkan.`,
+        `Supplier: ${supplierName} (${supplierCode})`,
+        `Delivery Date: ${order.Delivery_Date || '-'}`,
+        `Plan Delivery ETA: ${order.ETA || '-'}`,
+        `Silakan buka Portal Supplier untuk mengunduh DN dan Kanban: ${window.location.origin}/`
+      ].join('\n');
+
+      subtitle.textContent = `DN ${dnNo} siap diunduh di Portal Supplier`;
+      body.innerHTML = `
+        <div class="space-y-4">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-slate-700">
+            <p class="font-bold text-emerald-800">DN berhasil disimpan dan QR Kanban telah dibuat.</p>
+            <p class="mt-2"><span class="font-semibold">Supplier:</span> ${escapeHtml(supplierName)} (${escapeHtml(supplierCode)})</p>
+            <p><span class="font-semibold">Delivery Date:</span> ${escapeHtml(order.Delivery_Date || '-')}</p>
+            <p><span class="font-semibold">Plan Delivery ETA:</span> ${escapeHtml(order.ETA || '-')}</p>
+          </div>
+          <p class="font-semibold text-slate-600">Kirim pemberitahuan ke PIC supplier:</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            ${
+              email
+                ? '<button type="button" id="post-publish-email-button" class="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 font-bold text-white hover:bg-blue-700"><i class="fa-solid fa-envelope mr-1"></i> Kirim Email</button>'
+                : '<span class="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-center font-semibold text-slate-500">Email PIC belum diisi</span>'
+            }
+            ${
+              waNumber
+                ? `<a href="https://wa.me/${encodeURIComponent(waNumber)}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-center font-bold text-white hover:bg-green-700"><i class="fa-brands fa-whatsapp mr-1"></i> Buka WhatsApp</a>`
+                : '<span class="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-center font-semibold text-slate-500">WhatsApp PIC belum diisi</span>'
+            }
+          </div>
+          <p class="text-[11px] text-slate-500">Pesan WhatsApp akan dibuka untuk diperiksa sebelum dikirim.</p>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+
+      const emailButton = document.getElementById('post-publish-email-button');
+      if (emailButton) {
+        emailButton.addEventListener('click', () => sendPostPublishEmailNotif(emailButton, dnNo));
+      }
+    }
+
+    async function sendPostPublishEmailNotif(button, dnNo) {
+      button.disabled = true;
+      button.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim...';
+      try {
+        const result = await callGAS('sendSupplierEmailNotif', { dnNo });
+        if (!result || !result.success) {
+          throw new Error((result && result.message) || 'Email notifikasi gagal dikirim.');
+        }
+        button.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Email terkirim';
+        showToast(result.message || 'Email notifikasi berhasil dikirim.', 'success');
+      } catch (error) {
+        console.error('Supplier email notification error:', error);
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-envelope mr-1"></i> Coba Kirim Email Lagi';
+        showToast(error.message || 'Email notifikasi gagal dikirim.', 'error');
+      }
     }
 
     async function publishDnToPortal() {
