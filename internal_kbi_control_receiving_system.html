@@ -2691,9 +2691,20 @@
       for (let index = 0; index < normalizedLines.length; index += 1) {
         const line = normalizedLines[index];
         const nextLine = normalizedLines[index + 1] || '';
-        if (!label.test(line) && !label.test(`${line} ${nextLine}`)) continue;
+        const combined = `${line} ${nextLine}`;
+        let labelMatch = label.exec(line);
+        let valueText = '';
+        if (labelMatch) {
+          valueText = `${line.slice(labelMatch.index + labelMatch[0].length)} ${nextLine} ${normalizedLines[index + 2] || ''}`;
+        } else if (!label.test(nextLine)) {
+          labelMatch = label.exec(combined);
+          if (labelMatch) {
+            valueText = `${combined.slice(labelMatch.index + labelMatch[0].length)} ${normalizedLines[index + 2] || ''}`;
+          }
+        }
+        if (!labelMatch) continue;
 
-        const date = parsePdfDateValue(`${line} ${nextLine} ${normalizedLines[index + 2] || ''}`);
+        const date = parsePdfDateValue(valueText);
         if (date) return date;
       }
       return '';
