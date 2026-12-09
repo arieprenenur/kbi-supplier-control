@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Portal Supplier — PT. Kyoraku Blowmolding Indonesia</title>
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="description" content="Portal Download Delivery Note (DN) & Kanban QR Code Supplier — PT. Kyoraku Blowmolding Indonesia" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- QRCode.js for DN & Kanban QR Code Generation (QR Only - Zero 1D Barcodes) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 9999px; }
+
+    /* =========================================================================
+       PRINT STYLES: CLEAN A4 FOR DELIVERY NOTE & 4-IN-1 KANBAN CARDS
+       ========================================================================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 6mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print, #supplier-app-shell, #toast-container {
+        display: none !important;
+      }
+      #print-stage {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-toolbar {
+        display: none !important;
+      }
+      .kanban-a4-sheet {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        width: 100% !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .kanban-a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .dn-a4-sheet {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        padding: 4mm !important;
+        width: 100% !important;
+      }
+    }
+
+    /* =========================================================================
+       KANBAN 4-IN-1 INDUSTRIAL CARD STYLING (MATCHING kanban opuco.png)
+       ========================================================================= */
+    .kanban-a4-sheet {
+      width: 210mm;
+      min-height: 285mm;
+      background: #FFFFFF;
+      padding: 6mm 8mm;
+      margin: 0 auto 24px auto;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4.5mm;
+    }
+
+    .kanban-wrapper {
+      width: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+    }
+
+    .kanban-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.8px solid #000000;
+      table-layout: fixed;
+    }
+
+    .kanban-table td {
+      border: 1.2px solid #000000;
+      padding: 1.5px 4px;
+      vertical-align: middle;
+      line-height: 1.1;
+    }
+
+    .kbi-logo-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .kb-label-xs {
+      font-size: 7.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      color: #000000;
+    }
+
+    .kb-val-model {
+      font-size: 16px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .kb-val-partno {
+      font-size: 21px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.8px;
+    }
+
+    .kb-val-partname {
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .kb-val-qty {
+      font-size: 24px;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .kb-val-custid {
+      font-size: 22px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.6px;
+    }
+
+    .kb-meta-row {
+      font-size: 8px;
+      font-weight: 700;
+    }
+
+    .kb-footer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5px;
+      font-weight: 700;
+      padding-top: 2px;
+      color: #111827;
+    }
+
+    /* DN Print Sheet */
+    .dn-a4-sheet {
+      width: 210mm;
+      min-height: 285mm;
+      background: #FFFFFF;
+      padding: 8mm 10mm;
+      margin: 0 auto 24px auto;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+    }
+
+    .dn-box-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+    }
+
+    .dn-box-table td, .dn-box-table th {
+      border: 1px solid #000000;
+      padding: 4px 6px;
+      color: #000000;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- =========================================================================
+       ISOLATED SUPPLIER PORTAL SHELL (ZERO INTERNAL KBI DASHBOARD / OTHER SUPPLIERS)
+       ========================================================================= -->
+  <div id="supplier-app-shell" class="flex-1 flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-sm border border-slate-200 p-1.5">
+            <svg viewBox="0 0 120 100" class="w-full h-full" aria-label="Logo KBI">
+              <polygon points="8,26 33,16 33,84 8,74 17,50" fill="#F42A00"/>
+              <polygon points="38,14 57,6 57,94 38,86" fill="#F42A00"/>
+              <polygon points="63,6 82,14 82,86 63,94" fill="#F42A00"/>
+              <polygon points="87,16 112,26 103,50 112,74 87,84" fill="#F42A00"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">PT. KYORAKU BLOWMOLDING INDONESIA</h1>
+            <p class="text-[11px] text-blue-300 font-semibold">Supplier Delivery Portal — Download DN & Kanban</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="clock-wib" class="hidden md:flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl text-xs text-slate-200 font-medium">
+            <i class="fa-regular fa-clock text-blue-400"></i>
+            <span>-- --- ---- --:-- WIB</span>
+          </div>
+
+          <span id="env-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            <i class="fa-solid fa-flask"></i> PREVIEW
+          </span>
+
+          <!-- Active Supplier Workspace Pill -->
+          <div id="sup-profile-box" class="hidden flex items-center gap-2.5">
+            <div class="text-right hidden sm:block">
+              <div id="sup-display-name" class="text-xs font-extrabold text-white leading-tight">PT. SUPPLIER</div>
+              <div id="sup-display-code" class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">KODE: S003</div>
+            </div>
+            <button onclick="logoutSupplier()" class="bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white px-3 py-2 rounded-xl text-xs font-bold border border-slate-700 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-power-off"></i>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- =====================================================================
+           VIEW 1: DEDICATED SUPPLIER LOGIN GATE
+           ===================================================================== -->
+      <section id="view-supplier-login" class="min-h-[72vh] flex items-center justify-center py-4">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-900 text-white p-6 sm:p-7 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-white p-2.5 mx-auto shadow-lg mb-3 flex items-center justify-center">
+              <svg viewBox="0 0 120 100" class="w-full h-full" aria-label="Logo Resmi KBI">
+                <polygon points="8,26 33,16 33,84 8,74 17,50" fill="#F42A00"/>
+                <polygon points="38,14 57,6 57,94 38,86" fill="#F42A00"/>
+                <polygon points="63,6 82,14 82,86 63,94" fill="#F42A00"/>
+                <polygon points="87,16 112,26 103,50 112,74 87,84" fill="#F42A00"/>
+              </svg>
+            </div>
+            <span class="inline-block bg-emerald-600/30 border border-emerald-400/30 text-emerald-200 text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full mb-1.5">
+              Supplier Portal Access
+            </span>
+            <h2 class="text-lg sm:text-xl font-black tracking-tight">PORTAL SUPPLIER PT. KBI</h2>
+            <p class="text-xs text-slate-300 mt-1">Login menggunakan Kode Supplier resmi untuk mengunduh Delivery Note (DN) dan Kanban QR Code</p>
+          </div>
+
+          <form onsubmit="handleSupplierLogin(event)" class="p-6 space-y-4">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 flex items-start gap-2.5">
+              <i class="fa-solid fa-lock text-blue-600 mt-0.5"></i>
+              <span><strong>Ruang Kerja Terisolasi:</strong> Setiap akun supplier hanya dapat melihat dan mengunduh order milik perusahaannya sendiri.</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Kode Supplier / Username *</label>
+              <input type="text" id="sup-login-user" required autocomplete="username" placeholder="Contoh: S003" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Password *</label>
+              <input type="password" id="sup-login-pass" required autocomplete="current-password" placeholder="Masukkan password supplier..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2">
+              <i class="fa-solid fa-right-to-bracket"></i>
+              <span>Masuk Ruang Supplier</span>
+            </button>
+
+            <!-- 1-Click Demo Supplier Accounts (Preview Mode Only) -->
+            <div id="demo-suppliers-panel" class="pt-4 border-t border-slate-200">
+              <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2 text-center">Simulasi Login 10 Supplier (Mode Preview)</p>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <button type="button" onclick="quickSupLogin('S003', 'opuco2026')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-left transition">
+                  <div class="font-extrabold text-slate-900">S003 — PT. OPUCO</div>
+                  <div class="text-[10px] text-slate-500">S003 / opuco2026</div>
+                </button>
+                <button type="button" onclick="quickSupLogin('S004', 'sanoh2026')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-left transition">
+                  <div class="font-extrabold text-slate-900">S004 — PT. SANOH</div>
+                  <div class="text-[10px] text-slate-500">S004 / sanoh2026</div>
+                </button>
+                <button type="button" onclick="quickSupLogin('S005', 'inoac2026')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-left transition">
+                  <div class="font-extrabold text-slate-900">S005 — PT. IRC INOAC</div>
+                  <div class="text-[10px] text-slate-500">S005 / inoac2026</div>
+                </button>
+                <button type="button" onclick="quickSupLogin('S006', 'hilex2026')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-left transition">
+                  <div class="font-extrabold text-slate-900">S006 — PT. HI-LEX</div>
+                  <div class="text-[10px] text-slate-500">S006 / hilex2026</div>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           VIEW 2: SUPPLIER WORKSPACE (STRICTLY 2 MENUS + FILTER BY DATE)
+           ===================================================================== -->
+      <section id="view-supplier-workspace" class="hidden space-y-6">
+
+        <!-- Supplier Workspace Banner -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 bg-blue-500/20 text-blue-200 border border-blue-400/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+              <i class="fa-solid fa-shield-halved"></i> Ruang Kerja Terisolasi Supplier
+            </span>
+            <h2 id="ws-supplier-title" class="text-xl sm:text-2xl font-black mt-1.5">PT. OPUCO INDONESIA (S003)</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Silakan pilih menu <strong>Download DN</strong> atau <strong>Download Kanban</strong> dan filter berdasarkan tanggal pengiriman.</p>
+          </div>
+          <button onclick="refreshSupplierOrders()" class="self-start md:self-auto bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+            <i class="fa-solid fa-rotate"></i> Refresh Order
+          </button>
+        </div>
+
+        <!-- STRICTLY 2 MENUS + FILTER BY DELIVERY DATE -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- 2 Main Menus -->
+          <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+            <button id="menu-btn-dn" onclick="switchSupplierMenu('dn')" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-pdf text-red-400"></i>
+              <span>1. Download DN</span>
+            </button>
+            <button id="menu-btn-kanban" onclick="switchSupplierMenu('kanban')" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-qrcode text-blue-600"></i>
+              <span>2. Download Kanban</span>
+            </button>
+          </div>
+
+          <!-- Filter by Delivery Date -->
+          <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <label for="sup-filter-date" class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+              <i class="fa-regular fa-calendar-days text-blue-600"></i>
+              <span>Filter Delivery Date:</span>
+            </label>
+            <input type="date" id="sup-filter-date" onchange="renderSupplierPanel()" class="border border-slate-300 bg-white rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500" />
+            <button onclick="document.getElementById('sup-filter-date').value=''; renderSupplierPanel();" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-2.5 py-1.5 rounded-lg transition">
+              Semua Tanggal
+            </button>
+          </div>
+        </div>
+
+        <!-- MENU 1 CONTENT: DOWNLOAD DN -->
+        <div id="sup-panel-dn" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Daftar Dokumen Delivery Note (DN)</h3>
+              <p class="text-xs text-slate-500">Klik tombol <strong>Download DN (PDF)</strong> untuk mencetak atau menyimpan dokumen DN resmi ber-QR Code.</p>
+            </div>
+            <span id="sup-dn-count" class="text-xs font-extrabold bg-blue-50 text-blue-700 px-3 py-1 rounded-full">0 DN</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase">
+                  <th class="py-3.5 px-4">No. Delivery Note</th>
+                  <th class="py-3.5 px-4">Date Issued</th>
+                  <th class="py-3.5 px-4">Delivery Date</th>
+                  <th class="py-3.5 px-4">Cycle & ETA</th>
+                  <th class="py-3.5 px-4 text-center">Total Item / Box</th>
+                  <th class="py-3.5 px-4 text-center">Status</th>
+                  <th class="py-3.5 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="sup-dn-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- MENU 2 CONTENT: DOWNLOAD KANBAN (4-IN-1 A4) -->
+        <div id="sup-panel-kanban" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Cetak & Download Kartu Kanban (4 Kartu per Lembar A4)</h3>
+              <p class="text-xs text-slate-500">Setiap kartu Kanban dilengkapi <strong>QR Code 17-digit unik per box</strong> untuk ditempel pada kemasan pengiriman.</p>
+            </div>
+            <span id="sup-kb-count" class="text-xs font-extrabold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full self-start sm:self-auto">0 Kartu Kanban</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase">
+                  <th class="py-3.5 px-4">No. Delivery Note</th>
+                  <th class="py-3.5 px-4">Delivery Date</th>
+                  <th class="py-3.5 px-4">Rincian Part & Qty Order</th>
+                  <th class="py-3.5 px-4 text-center">Jumlah Kanban</th>
+                  <th class="py-3.5 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="sup-kb-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- MANDATORY SYSTEM FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 font-medium">
+      &copy; 2026 - Internal System Administrasi Logistic KBI | Developed by Mas_Arie
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       PRINT / PREVIEW STAGE (DELIVERY NOTE & 4-IN-1 A4 KANBAN SHEETS)
+       ========================================================================= -->
+  <div id="print-stage" class="hidden fixed inset-0 z-50 bg-slate-800/95 overflow-y-auto p-4 sm:p-8">
+    <div class="print-toolbar max-w-[210mm] mx-auto mb-4 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50">
+      <div class="flex items-center gap-2.5">
+        <span class="bg-red-600 text-white text-xs font-black px-2 py-1 rounded">PRINT / PDF A4</span>
+        <span id="print-doc-title" class="text-xs sm:text-sm font-bold text-slate-200">Dokumen Siap Cetak (A4)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Cetak / Save PDF (A4)
+        </button>
+        <button onclick="closePrintStage()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition">
+          <i class="fa-solid fa-xmark"></i> Tutup
+        </button>
+      </div>
+    </div>
+
+    <div id="print-pages-container"></div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =========================================================================
+       JAVASCRIPT LOGIC FOR ISOLATED SUPPLIER PORTAL
+       ========================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. AUTO-DETECT ENVIRONMENT (GOOGLE APPS SCRIPT LIVE vs PREVIEW)
+    // =========================================================================
+    const IS_GAS_ENV = (typeof google !== 'undefined' && google.script && google.script.run);
+    const IS_PREVIEW = !IS_GAS_ENV; // Otomatis FALSE (Live Spreadsheet) saat dibuka di script.google.com
+    const FIXED_DOC_NO_REV = 'KBI/PR/QA/011-95/Rev.06';
+    const STORAGE_KEY = 'KBI_PORTAL_UNIFIED_DB_V3';
+
+    function getKbiLogoSvg(widthPx = 22, heightPx = 18) {
+      return `
+        <svg viewBox="0 0 120 100" width="${widthPx}" height="${heightPx}" style="display:inline-block; vertical-align:middle; flex-shrink:0;" aria-label="Logo KBI">
+          <polygon points="8,26 33,16 33,84 8,74 17,50" fill="#F42A00"/>
+          <polygon points="38,14 57,6 57,94 38,86" fill="#F42A00"/>
+          <polygon points="63,6 82,14 82,86 63,94" fill="#F42A00"/>
+          <polygon points="87,16 112,26 103,50 112,74 87,84" fill="#F42A00"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 2. INDONESIAN WIB DATE FORMATTER (Asia/Jakarta, dd mmm yyyy)
+    // =========================================================================
+    const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    function formatDateIndo(isoDateStr) {
+      if (!isoDateStr) return '-';
+      const parts = isoDateStr.split('-');
+      if (parts.length === 3) {
+        const y = parts[0];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        const d = parts[2].padStart(2, '0');
+        return `${d} ${MONTHS_ID[mIdx] || parts[1]} ${y}`;
+      }
+      return isoDateStr;
+    }
+
+    function getNowWIBFormatted() {
+      const now = new Date();
+      const jakartaStr = now.toLocaleString('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      const [datePart, timePart] = jakartaStr.split(', ');
+      const [dd, mm, yyyy] = datePart.split('/');
+      const mName = MONTHS_ID[parseInt(mm, 10) - 1] || mm;
+      return `${dd} ${mName} ${yyyy} ${timePart} WIB`;
+    }
+
+    function updateLiveClock() {
+      const el = document.getElementById('clock-wib');
+      if (el) el.querySelector('span').textContent = getNowWIBFormatted();
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    // =========================================================================
+    // 3. SEED DATA FOR PREVIEW MODE (SHARES LOCALSTORAGE WITH Index.html)
+    // =========================================================================
+    function getSeedSupplierDB() {
+      return {
+        users: [
+          { User_ID: 'SUP-03', Username: 'S003', Password: 'opuco2026', Nama_Lengkap: 'PT. OPUCO INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S003', Status: 'ACTIVE' },
+          { User_ID: 'SUP-04', Username: 'S004', Password: 'sanoh2026', Nama_Lengkap: 'PT. SANOH INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S004', Status: 'ACTIVE' },
+          { User_ID: 'SUP-05', Username: 'S005', Password: 'inoac2026', Nama_Lengkap: 'PT. IRC INOAC INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S005', Status: 'ACTIVE' },
+          { User_ID: 'SUP-06', Username: 'S006', Password: 'hilex2026', Nama_Lengkap: 'PT. HI-LEX INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S006', Status: 'ACTIVE' },
+          { User_ID: 'SUP-07', Username: 'S007', Password: 'sugity2026', Nama_Lengkap: 'PT. SUGITY CREATIVES', Role: 'SUPPLIER', Supplier_Code: 'S007', Status: 'ACTIVE' },
+          { User_ID: 'SUP-08', Username: 'S008', Password: 'denso2026', Nama_Lengkap: 'PT. DENSO INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S008', Status: 'ACTIVE' },
+          { User_ID: 'SUP-09', Username: 'S009', Password: 'aisin2026', Nama_Lengkap: 'PT. AISIN INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S009', Status: 'ACTIVE' },
+          { User_ID: 'SUP-10', Username: 'S010', Password: 'toyoda2026', Nama_Lengkap: 'PT. TOYODA GOSEI INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S010', Status: 'ACTIVE' },
+          { User_ID: 'SUP-11', Username: 'S011', Password: 'kyb2026', Nama_Lengkap: 'PT. KAYABA INDONESIA', Role: 'SUPPLIER', Supplier_Code: 'S011', Status: 'ACTIVE' },
+          { User_ID: 'SUP-12', Username: 'S012', Password: 'astra2026', Nama_Lengkap: 'PT. ASTRA OTOPARTS TBK', Role: 'SUPPLIER', Supplier_Code: 'S012', Status: 'ACTIVE' }
+        ],
+        orders: [
+          {
+            DN_No: '09/OPUCO/12/26',
+            Supplier_Code: 'S003',
+            Supplier_Name: 'PT. OPUCO INDONESIA',
+            Supplier_Address: 'Lippo Industrial Estate Jl. Kenari Blok G1A No.2 Delta Silikon 5 CIBITUNG-BEKASI 17520',
+            Date_Issued: '2026-12-07',
+            Delivery_Date: '2026-12-09',
+            ETA: 'JAM 08.00-19.00 WIB',
+            Cycle: 'CYCLE 1',
+            Order_Type: 'REGULER',
+            Total_Item: 2,
+            Total_Box: 4,
+            Scanned_Box: 0,
+            Status: 'OPEN'
+          },
+          {
+            DN_No: '14/SANOH/12/26',
+            Supplier_Code: 'S004',
+            Supplier_Name: 'PT. SANOH INDONESIA',
+            Supplier_Address: 'Jl. Inti II Blok C4 No.10 Kawasan Industri Hyundai Cikarang Bekasi',
+            Date_Issued: '2026-12-07',
+            Delivery_Date: '2026-12-09',
+            ETA: 'JAM 09.00-15.00 WIB',
+            Cycle: 'CYCLE 2',
+            Order_Type: 'REGULER',
+            Total_Item: 1,
+            Total_Box: 2,
+            Scanned_Box: 1,
+            Status: 'PARTIAL'
+          }
+        ],
+        items: [
+          { Item_Row_ID: 'ITM-001', DN_No: '09/OPUCO/12/26', Project: 'YLO', Part_No: '13870-60K00', Inv_ID_KBI: '500603', Part_Name: 'PIPE COMP AIR CLNR INLET', Customer_ID: 'SZ-0112', Characteristic: '', Lot_Size: 4, Total_Box: 1.5, Total_Qty: 6, PO_Remarks: 'POPR-26110026' },
+          { Item_Row_ID: 'ITM-002', DN_No: '09/OPUCO/12/26', Project: 'YLO', Part_No: '13875-60K00', Inv_ID_KBI: '500604', Part_Name: 'PIPE COMP AIR CLNR INLET NO2', Customer_ID: 'SZ-0112', Characteristic: '', Lot_Size: 6, Total_Box: 2.0, Total_Qty: 12, PO_Remarks: 'POPR-26110026' },
+          { Item_Row_ID: 'ITM-003', DN_No: '14/SANOH/12/26', Project: 'D40D', Part_No: '77201-BZ110', Inv_ID_KBI: '500812', Part_Name: 'TUBE ASSY FUEL MAIN', Customer_ID: 'GT-0253', Characteristic: 'HEAT SHIELD', Lot_Size: 10, Total_Box: 2.0, Total_Qty: 20, PO_Remarks: 'POPR-26110088' }
+        ],
+        kanbans: [
+          { Kanban_Serial: '50060326120900001', DN_No: '09/OPUCO/12/26', Supplier_Code: 'S003', Supplier_Name: 'PT. OPUCO INDONESIA', Project: 'YLO', Part_No: '13870-60K00', Inv_ID_KBI: '500603', Part_Name: 'PIPE COMP AIR CLNR INLET', Customer_ID: 'SZ-0112', Characteristic: '', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '1 of 2', Qty_Per_Box: 4, PO_Remarks: 'POPR-26110026', Delivery_Date: '2026-12-09', Scan_Status: 'UNSCANNED' },
+          { Kanban_Serial: '50060326120900002', DN_No: '09/OPUCO/12/26', Supplier_Code: 'S003', Supplier_Name: 'PT. OPUCO INDONESIA', Project: 'YLO', Part_No: '13870-60K00', Inv_ID_KBI: '500603', Part_Name: 'PIPE COMP AIR CLNR INLET', Customer_ID: 'SZ-0112', Characteristic: '', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '2 of 2', Qty_Per_Box: 2, PO_Remarks: 'POPR-26110026', Delivery_Date: '2026-12-09', Scan_Status: 'UNSCANNED' },
+          { Kanban_Serial: '50060426120900003', DN_No: '09/OPUCO/12/26', Supplier_Code: 'S003', Supplier_Name: 'PT. OPUCO INDONESIA', Project: 'YLO', Part_No: '13875-60K00', Inv_ID_KBI: '500604', Part_Name: 'PIPE COMP AIR CLNR INLET NO2', Customer_ID: 'SZ-0112', Characteristic: '', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '1 of 2', Qty_Per_Box: 6, PO_Remarks: 'POPR-26110026', Delivery_Date: '2026-12-09', Scan_Status: 'UNSCANNED' },
+          { Kanban_Serial: '50060426120900004', DN_No: '09/OPUCO/12/26', Supplier_Code: 'S003', Supplier_Name: 'PT. OPUCO INDONESIA', Project: 'YLO', Part_No: '13875-60K00', Inv_ID_KBI: '500604', Part_Name: 'PIPE COMP AIR CLNR INLET NO2', Customer_ID: 'SZ-0112', Characteristic: '', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '2 of 2', Qty_Per_Box: 6, PO_Remarks: 'POPR-26110026', Delivery_Date: '2026-12-09', Scan_Status: 'UNSCANNED' },
+          { Kanban_Serial: '50081226120900001', DN_No: '14/SANOH/12/26', Supplier_Code: 'S004', Supplier_Name: 'PT. SANOH INDONESIA', Project: 'D40D', Part_No: '77201-BZ110', Inv_ID_KBI: '500812', Part_Name: 'TUBE ASSY FUEL MAIN', Customer_ID: 'GT-0253', Characteristic: 'HEAT SHIELD', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '1 of 2', Qty_Per_Box: 10, PO_Remarks: 'POPR-26110088', Delivery_Date: '2026-12-09', Scan_Status: 'RECEIVED' },
+          { Kanban_Serial: '50081226120900002', DN_No: '14/SANOH/12/26', Supplier_Code: 'S004', Supplier_Name: 'PT. SANOH INDONESIA', Project: 'D40D', Part_No: '77201-BZ110', Inv_ID_KBI: '500812', Part_Name: 'TUBE ASSY FUEL MAIN', Customer_ID: 'GT-0253', Characteristic: 'HEAT SHIELD', Doc_No_Rev: FIXED_DOC_NO_REV, Box_No: '2 of 2', Qty_Per_Box: 10, PO_Remarks: 'POPR-26110088', Delivery_Date: '2026-12-09', Scan_Status: 'UNSCANNED' }
+        ]
+      };
+    }
+
+    function loadLocalDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return getSeedSupplierDB();
+    }
+
+    // =========================================================================
+    // 4. BACKEND RPC WRAPPER (STRICTLY SCOPED TO SUPPLIER_CODE)
+    // =========================================================================
+    function callGAS(funcName, payload = {}) {
+      const requestPayload = { ...payload };
+      if (!requestPayload.sessionToken && supState && supState.apiToken) {
+        requestPayload.sessionToken = supState.apiToken;
+      }
+
+      if (!IS_PREVIEW) {
+        return new Promise((resolve, reject) => {
+          if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            reject(new Error('Google Apps Script runtime tidak ditemukan.'));
+            return;
+          }
+          google.script.run
+            .withSuccessHandler((res) => resolve(res))
+            .withFailureHandler((err) => reject(err))[funcName](requestPayload);
+        });
+      }
+
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const db = loadLocalDB();
+
+          if (funcName === 'loginSupplier') {
+            const u = db.users.find(
+              (x) =>
+                x.Username.toLowerCase() === String(payload.username || '').trim().toLowerCase() &&
+                x.Password === String(payload.password || '') &&
+                x.Role === 'SUPPLIER' &&
+                x.Status === 'ACTIVE'
+            );
+            if (!u) {
+              return resolve({
+                success: false,
+                message: 'Kode Supplier atau Password tidak valid!'
+              });
+            }
+            const { Password, ...safeSup } = u;
+            return resolve({ success: true, user: safeSup });
+          }
+
+          if (funcName === 'getSupplierOrders') {
+            const supCode = String(payload.supplierCode || '').trim().toUpperCase();
+            if (!supCode) return resolve({ success: false, message: 'Kode Supplier kosong.' });
+
+            // Server-side strict isolation: only return data belonging to supCode
+            const myOrders = db.orders.filter((o) => o.Supplier_Code === supCode);
+            const myDnSet = new Set(myOrders.map((o) => o.DN_No));
+            const myItems = db.items.filter((i) => myDnSet.has(i.DN_No));
+            const myKanbans = db.kanbans.filter((k) => k.Supplier_Code === supCode);
+
+            return resolve({
+              success: true,
+              orders: myOrders,
+              items: myItems,
+              kanbans: myKanbans
+            });
+          }
+
+          resolve({ success: false, message: 'Unknown RPC function' });
+        }, 120);
+      });
+    }
+
+    // =========================================================================
+    // 5. STATE & SUPPLIER AUTHENTICATION
+    // =========================================================================
+    let supState = {
+      currentSupplier: null,
+      apiToken: '',
+      orders: [],
+      items: [],
+      kanbans: [],
+      activeMenu: 'dn'
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        error: 'bg-red-600 text-white border-red-400',
+        warning: 'bg-amber-500 text-slate-950 border-amber-300',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-triangle-exclamation',
+        warning: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} mt-0.5"></i><span class="flex-1">${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 4000);
+    }
+
+    function quickSupLogin(u, p) {
+      document.getElementById('sup-login-user').value = u;
+      document.getElementById('sup-login-pass').value = p;
+      executeSupplierLogin(u, p);
+    }
+
+    function handleSupplierLogin(e) {
+      if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault();
+      }
+      const username = document.getElementById('sup-login-user').value.trim();
+      const password = document.getElementById('sup-login-pass').value;
+      executeSupplierLogin(username, password);
+      return false;
+    }
+
+    async function executeSupplierLogin(username, password) {
+      if (!username || !password) {
+        showToast('Kode Supplier dan Password wajib diisi!', 'warning');
+        return;
+      }
+
+      const submitBtn = document.querySelector('#view-supplier-login button[type="submit"]');
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Memverifikasi Supplier...</span>';
+      }
+
+      try {
+        const res = await callGAS('loginSupplier', { username, password });
+        if (!res || !res.success) {
+          showToast((res && res.message) || 'Login Supplier gagal! Pastikan setupDatabase_() sudah dijalankan di Code.gs.', 'error');
+          return;
+        }
+
+        supState.currentSupplier = res.user;
+        supState.apiToken = res.sessionToken || '';
+        document.getElementById('sup-profile-box').classList.remove('hidden');
+        document.getElementById('sup-display-name').textContent = res.user.Nama_Lengkap;
+        document.getElementById('sup-display-code').textContent = `KODE: ${res.user.Supplier_Code}`;
+        document.getElementById('ws-supplier-title').textContent = `${res.user.Nama_Lengkap} (${res.user.Supplier_Code})`;
+
+        document.getElementById('view-supplier-login').classList.add('hidden');
+        document.getElementById('view-supplier-workspace').classList.remove('hidden');
+
+        await refreshSupplierOrders();
+        switchSupplierMenu('dn');
+        showToast(`Login berhasil: ${res.user.Nama_Lengkap}`, 'success');
+      } catch (err) {
+        console.error('Supplier login error:', err);
+        showToast('Gagal terhubung ke server GAS: ' + (err.message || err), 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
+      }
+    }
+
+    async function refreshSupplierOrders() {
+      if (!supState.currentSupplier) return;
+      const res = await callGAS('getSupplierOrders', {
+        supplierCode: supState.currentSupplier.Supplier_Code
+      });
+      if (!res || !res.success) {
+        showToast((res && res.message) || 'Data supplier gagal dimuat.', 'error');
+        return;
+      }
+      supState.orders = res.orders || [];
+      supState.items = res.items || [];
+      supState.kanbans = res.kanbans || [];
+      renderSupplierPanel();
+    }
+
+    function logoutSupplier() {
+      if (supState.apiToken) {
+        callGAS('logoutSession').catch((error) => console.error('Supplier logout request failed:', error));
+      }
+      supState.currentSupplier = null;
+      supState.apiToken = '';
+      supState.orders = [];
+      supState.items = [];
+      supState.kanbans = [];
+      document.getElementById('sup-profile-box').classList.add('hidden');
+      document.getElementById('view-supplier-workspace').classList.add('hidden');
+      document.getElementById('view-supplier-login').classList.remove('hidden');
+      document.getElementById('sup-login-pass').value = '';
+    }
+
+    // =========================================================================
+    // 6. STRICTLY 2 MENUS (1. DOWNLOAD DN & 2. DOWNLOAD KANBAN) + DATE FILTER
+    // =========================================================================
+    function switchSupplierMenu(menu) {
+      supState.activeMenu = menu;
+      const btnDn = document.getElementById('menu-btn-dn');
+      const btnKb = document.getElementById('menu-btn-kanban');
+      const panelDn = document.getElementById('sup-panel-dn');
+      const panelKb = document.getElementById('sup-panel-kanban');
+
+      if (menu === 'dn') {
+        btnDn.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow transition flex items-center justify-center gap-2';
+        btnKb.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+        panelDn.classList.remove('hidden');
+        panelKb.classList.add('hidden');
+      } else {
+        btnKb.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-2';
+        btnDn.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+        panelKb.classList.remove('hidden');
+        panelDn.classList.add('hidden');
+      }
+    }
+
+    function renderSupplierPanel() {
+      const dateFilter = document.getElementById('sup-filter-date')?.value || '';
+      const myOrders = supState.orders.filter((o) => {
+        if (dateFilter && o.Delivery_Date !== dateFilter) return false;
+        return true;
+      });
+
+      document.getElementById('sup-dn-count').textContent = `${myOrders.length} DN`;
+      const totalMyKanbans = myOrders.reduce((acc, o) => acc + (Number(o.Total_Box) || 0), 0);
+      document.getElementById('sup-kb-count').textContent = `${totalMyKanbans} Kartu Kanban`;
+
+      // Menu 1: Download DN Table
+      const dnTbody = document.getElementById('sup-dn-tbody');
+      if (!myOrders.length) {
+        dnTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-medium">Tidak ada order DN untuk tanggal tersebut.</td></tr>`;
+      } else {
+        dnTbody.innerHTML = myOrders
+          .map(
+            (o) => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3.5 px-4 font-extrabold text-slate-900">${o.DN_No}</td>
+              <td class="py-3.5 px-4 text-slate-600">${formatDateIndo(o.Date_Issued)}</td>
+              <td class="py-3.5 px-4 font-bold text-blue-700">${formatDateIndo(o.Delivery_Date)}</td>
+              <td class="py-3.5 px-4 text-slate-600">${o.Cycle} | ${o.ETA}</td>
+              <td class="py-3.5 px-4 text-center font-bold">${o.Total_Item} Item / ${o.Total_Box} Box</td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                  o.Status === 'CLOSED'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : o.Status === 'PARTIAL'
+                    ? 'bg-blue-100 text-blue-800'
+                    : 'bg-amber-100 text-amber-800'
+                }">${o.Status}</span>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <button onclick="openPrintDN('${o.DN_No}')" class="bg-slate-900 hover:bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-pdf text-red-400"></i> Download DN
+                </button>
+              </td>
+            </tr>`
+          )
+          .join('');
+      }
+
+      // Menu 2: Download Kanban Table
+      const kbTbody = document.getElementById('sup-kb-tbody');
+      if (!myOrders.length) {
+        kbTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-medium">Tidak ada Kanban untuk tanggal tersebut.</td></tr>`;
+      } else {
+        kbTbody.innerHTML = myOrders
+          .map((o) => {
+            const dnItems = supState.items.filter((i) => i.DN_No === o.DN_No);
+            const itemSummary = dnItems
+              .map((it) => `<span class="inline-block bg-slate-100 px-2 py-0.5 rounded mr-1 mb-1 font-semibold text-xs">${it.Part_No} (${it.Total_Qty} PCS)</span>`)
+              .join('');
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-3.5 px-4 font-extrabold text-slate-900">${o.DN_No}</td>
+                <td class="py-3.5 px-4 font-bold text-blue-700">${formatDateIndo(o.Delivery_Date)}</td>
+                <td class="py-3.5 px-4">${itemSummary}</td>
+                <td class="py-3.5 px-4 text-center font-extrabold text-slate-900">${o.Total_Box} Kartu (${Math.ceil(o.Total_Box / 4)} Hal. A4)</td>
+                <td class="py-3.5 px-4 text-center">
+                  <button onclick="openPrintKanban('${o.DN_No}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-qrcode"></i> Download Kanban
+                  </button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+    }
+
+    // =========================================================================
+    // 7. PRINT STAGE: DELIVERY NOTE & 4-IN-1 A4 KANBAN CARDS (QR ONLY)
+    // =========================================================================
+    function closePrintStage() {
+      document.getElementById('print-stage').classList.add('hidden');
+      document.getElementById('print-pages-container').innerHTML = '';
+    }
+
+    function openPrintDN(dnNo) {
+      const order = supState.orders.find((o) => o.DN_No === dnNo);
+      if (!order) return;
+      const items = supState.items.filter((i) => i.DN_No === dnNo);
+      const supplierAddress = order.Supplier_Address || 'Kawasan Industri Bekasi / Karawang';
+      const totalAllQty = items.reduce((sum, it) => sum + (Number(it.Total_Qty) || 0), 0);
+      const totalAllBox = items.reduce((sum, it) => sum + (Number(it.Total_Box) || 0), 0);
+
+      document.getElementById('print-doc-title').textContent = `Delivery Note: ${order.DN_No}`;
+      const container = document.getElementById('print-pages-container');
+
+      container.innerHTML = `
+        <div class="dn-a4-sheet">
+          <!-- TOP HEADER: COMPANY BOX + QR CODE DN + TITLE -->
+          <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+            <tr>
+              <td style="border:1.5px solid #000; padding:6px 8px; width:56%; vertical-align:middle;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  ${getKbiLogoSvg(44, 36)}
+                  <div style="line-height:1.25;">
+                    <div style="font-size:13px; font-weight:900; letter-spacing:0.2px;">PT. KYORAKU BLOWMOLDING INDONESIA</div>
+                    <div style="font-size:9px; font-weight:700;">Jl. Maligi III Lot F-9, Kawasan Industri KIIC</div>
+                    <div style="font-size:9px; font-weight:700;">Karawang 41361, Jawa Barat — Indonesia</div>
+                    <div style="font-size:8.5px;">Telp: (021) 8904272 | Fax: (021) 8904275</div>
+                  </div>
+                </div>
+              </td>
+              <td style="width:44%; vertical-align:middle; text-align:right; padding-left:12px;">
+                <div style="display:flex; align-items:center; justify-content:flex-end; gap:12px;">
+                  <div style="text-align:center;">
+                    <div id="dn-qr-target" style="display:inline-block; padding:3px; border:1px solid #000; background:#FFF;"></div>
+                    <div style="font-size:8.5px; font-weight:900; margin-top:2px;">${order.DN_No}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:21px; font-weight:900; letter-spacing:0.5px; border-bottom:2px solid #000; padding-bottom:2px;">DELIVERY NOTE</div>
+                    <div style="font-size:9.5px; font-weight:800; margin-top:4px;">ORIGINAL / SUPPLIER COPY</div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </table>
+
+          <!-- SUPPLIER & DELIVERY METADATA BOXES -->
+          <table class="dn-box-table" style="font-size:10px; margin-bottom:10px;">
+            <tr>
+              <td style="width:54%; vertical-align:top; padding:6px 8px;">
+                <table style="width:100%; border-collapse:collapse; font-size:10px;">
+                  <tr>
+                    <td style="border:none; padding:1px 0; width:82px; font-weight:800;">Supplier</td>
+                    <td style="border:none; padding:1px 4px; width:10px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1px 0; font-size:11.5px; font-weight:900;">${order.Supplier_Name}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:2px 0; vertical-align:top; font-weight:800;">Address</td>
+                    <td style="border:none; padding:2px 4px; vertical-align:top; font-weight:800;">:</td>
+                    <td style="border:none; padding:2px 0; font-size:9.5px; line-height:1.3;">${supplierAddress}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:3px 0 0 0; font-weight:800;">Supplier Code</td>
+                    <td style="border:none; padding:3px 4px 0 4px; font-weight:800;">:</td>
+                    <td style="border:none; padding:3px 0 0 0; font-weight:900;">${order.Supplier_Code}</td>
+                  </tr>
+                </table>
+              </td>
+              <td style="width:46%; vertical-align:top; padding:6px 8px;">
+                <table style="width:100%; border-collapse:collapse; font-size:10px;">
+                  <tr>
+                    <td style="border:none; padding:1.5px 0; width:112px; font-weight:800;">DN No.</td>
+                    <td style="border:none; padding:1.5px 4px; width:10px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1.5px 0; font-size:11px; font-weight:900;">${order.DN_No}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:1.5px 0; font-weight:800;">Date Issued</td>
+                    <td style="border:none; padding:1.5px 4px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1.5px 0; font-weight:700;">${formatDateIndo(order.Date_Issued)}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:1.5px 0; font-weight:800;">Delivery Date</td>
+                    <td style="border:none; padding:1.5px 4px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1.5px 0; font-weight:900;">${formatDateIndo(order.Delivery_Date)}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:1.5px 0; font-weight:800;">Plan Delivery ETA</td>
+                    <td style="border:none; padding:1.5px 4px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1.5px 0; font-weight:700;">${order.ETA}</td>
+                  </tr>
+                  <tr>
+                    <td style="border:none; padding:1.5px 0; font-weight:800;">Cycle / Order Type</td>
+                    <td style="border:none; padding:1.5px 4px; font-weight:800;">:</td>
+                    <td style="border:none; padding:1.5px 0; font-weight:800;">${order.Cycle} / ${order.Order_Type}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- 10-COLUMN OFFICIAL ITEMS TABLE -->
+          <table class="dn-box-table" style="font-size:9.5px; margin-bottom:14px;">
+            <thead>
+              <tr style="background:#F1F5F9; text-align:center; font-weight:900;">
+                <th style="width:26px;">No</th>
+                <th style="width:46px;">Project</th>
+                <th style="width:94px;">Part No</th>
+                <th style="width:52px;">Inv ID KBI</th>
+                <th>Part Name</th>
+                <th style="width:38px;">Lot</th>
+                <th style="width:38px;">Box</th>
+                <th style="width:54px;">Total Qty</th>
+                <th style="width:34px;">Unit</th>
+                <th style="width:88px;">PO / Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items
+                .map(
+                  (it, idx) => `
+                <tr>
+                  <td style="text-align:center; font-weight:700;">${idx + 1}</td>
+                  <td style="text-align:center; font-weight:800;">${it.Project}</td>
+                  <td style="font-weight:900;">${it.Part_No}</td>
+                  <td style="text-align:center; font-weight:700;">${it.Inv_ID_KBI}</td>
+                  <td style="font-weight:600;">${it.Part_Name}</td>
+                  <td style="text-align:center;">${it.Lot_Size}</td>
+                  <td style="text-align:center; font-weight:700;">${it.Total_Box}</td>
+                  <td style="text-align:center; font-weight:900;">${it.Total_Qty}</td>
+                  <td style="text-align:center; font-weight:700;">PCS</td>
+                  <td style="font-size:8.5px; font-weight:700;">${it.PO_Remarks || '-'}</td>
+                </tr>`
+                )
+                .join('')}
+              <tr style="background:#F8FAFC; font-weight:900;">
+                <td colspan="6" style="text-align:right; padding-right:8px;">TOTAL DELIVERY</td>
+                <td style="text-align:center;">${totalAllBox}</td>
+                <td style="text-align:center;">${totalAllQty}</td>
+                <td style="text-align:center;">PCS</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 3-COLUMN APPROVAL SIGNATURE FOOTER + OFFICIAL DOC CODE -->
+          <table class="dn-box-table" style="font-size:9.5px; text-align:center; margin-top:16px;">
+            <tr style="background:#F8FAFC;">
+              <th style="width:33.3%;">RECEIVING PT. KBI</th>
+              <th style="width:33.3%;">PPIC / DELIVERY SUPPLIER</th>
+              <th style="width:33.4%;">PURCHASING / PPC PT. KBI</th>
+            </tr>
+            <tr>
+              <td style="height:54px;"></td>
+              <td style="height:54px;"></td>
+              <td style="height:54px;"></td>
+            </tr>
+            <tr>
+              <td style="font-weight:700;">( ........................................ )<br/><span style="font-size:8px; font-weight:400;">Date / Time :</span></td>
+              <td style="font-weight:700;">( ........................................ )<br/><span style="font-size:8px; font-weight:400;">Company Stamp & Sign</span></td>
+              <td style="font-weight:700;">( ........................................ )<br/><span style="font-size:8px; font-weight:400;">Authorized Signature</span></td>
+            </tr>
+          </table>
+          <div style="display:flex; justify-content:space-between; font-size:8.5px; font-weight:700; margin-top:5px;">
+            <span>Form No : KBI/PR/PCH/004-06/Rev.00</span>
+            <span>Printed from Supplier Delivery Portal PT. KBI</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('print-stage').classList.remove('hidden');
+      const qrTarget = document.getElementById('dn-qr-target');
+      if (qrTarget && window.QRCode) {
+        new QRCode(qrTarget, { text: order.DN_No, width: 66, height: 66, correctLevel: QRCode.CorrectLevel.M });
+      }
+    }
+
+    function openPrintKanban(dnNo) {
+      const order = supState.orders.find((o) => o.DN_No === dnNo);
+      if (!order) return;
+      const kanbans = supState.kanbans.filter((k) => k.DN_No === dnNo);
+      if (!kanbans.length) {
+        showToast('Tidak ada data Kanban untuk DN ini.', 'warning');
+        return;
+      }
+
+      document.getElementById('print-doc-title').textContent = `Kanban 4-in-1 A4: ${order.DN_No} (${kanbans.length} Kartu)`;
+      const container = document.getElementById('print-pages-container');
+      const chunks = [];
+      for (let i = 0; i < kanbans.length; i += 4) {
+        chunks.push(kanbans.slice(i, i + 4));
+      }
+
+      container.innerHTML = chunks
+        .map(
+          (group, pageIdx) => `
+          <div class="kanban-a4-sheet">
+            ${group
+              .map(
+                (kb, cardIdx) => `
+              <div class="kanban-wrapper">
+                <table class="kanban-table">
+                  <tr>
+                    <td colspan="4" style="padding:3px 6px;">
+                      <div style="display:flex; align-items:center; justify-content:space-between;">
+                        <div style="display:flex; align-items:center;">
+                          <span class="kbi-logo-inline">${getKbiLogoSvg(20, 16)}</span>
+                          <span style="font-size:10px; font-weight:900; letter-spacing:0.3px;">PT. KYORAKU BLOWMOLDING INDONESIA</span>
+                        </div>
+                        <span style="font-size:8px; font-weight:800;">DN: ${kb.DN_No} | BOX ${kb.Box_No}</span>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="width:22%;"><div class="kb-label-xs">MODEL</div><div class="kb-val-model">${kb.Project}</div></td>
+                    <td style="width:14%;"><div class="kb-label-xs">PART NO. :</div></td>
+                    <td colspan="2"><div class="kb-val-partno">${kb.Part_No}</div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="kb-label-xs">CHARACTERISTIC</div><div style="font-size:9px; font-weight:800; text-align:center;">${kb.Characteristic || '&nbsp;'}</div></td>
+                    <td><div class="kb-label-xs">PART NAME :</div></td>
+                    <td colspan="2"><div class="kb-val-partname">${kb.Part_Name}</div></td>
+                  </tr>
+                  <tr>
+                    <td rowspan="4" style="vertical-align:bottom; text-align:center; font-size:8px; font-weight:700;">SUPPLIER STAMP</td>
+                    <td class="kb-meta-row">INV. ID KBI</td>
+                    <td class="kb-meta-row" style="font-weight:900;">: ${kb.Inv_ID_KBI}</td>
+                    <td rowspan="4" style="width:16%; text-align:center;">
+                      <div class="kb-val-qty">${kb.Qty_Per_Box}</div>
+                      <div style="font-size:8px; font-weight:900; text-align:right; padding-right:4px;">PCS</div>
+                    </td>
+                  </tr>
+                  <tr><td class="kb-meta-row">MOLDING DATE/SHIFT</td><td class="kb-meta-row">:</td></tr>
+                  <tr><td class="kb-meta-row">FINISHING DATE/SHIFT</td><td class="kb-meta-row">:</td></tr>
+                  <tr><td class="kb-meta-row">INSPECTOR</td><td class="kb-meta-row">:</td></tr>
+                  <tr>
+                    <td>
+                      <div class="kb-label-xs" style="text-align:center;">CUSTOMER ID</div>
+                      <div class="kb-val-custid">${kb.Customer_ID || kb.Supplier_Code}</div>
+                    </td>
+                    <td colspan="2" style="vertical-align:top;">
+                      <div class="kb-label-xs" style="text-align:center;">QC PASS</div>
+                      <div style="height:46px;"></div>
+                    </td>
+                    <td style="text-align:center; padding:3px;">
+                      <div style="font-size:7.5px; font-weight:900; margin-bottom:2px;">${kb.Kanban_Serial}</div>
+                      <div id="kb-qr-${pageIdx}-${cardIdx}" style="display:inline-block;"></div>
+                    </td>
+                  </tr>
+                </table>
+                <div class="kb-footer-meta">
+                  <span>${kb.Doc_No_Rev || FIXED_DOC_NO_REV}</span>
+                  <span>${kb.Supplier_Name} &nbsp;|&nbsp; ${kb.Delivery_Date} &nbsp;|&nbsp; ${kb.PO_Remarks}</span>
+                </div>
+              </div>`
+              )
+              .join('')}
+          </div>`
+        )
+        .join('');
+
+      document.getElementById('print-stage').classList.remove('hidden');
+
+      chunks.forEach((group, pageIdx) => {
+        group.forEach((kb, cardIdx) => {
+          const el = document.getElementById(`kb-qr-${pageIdx}-${cardIdx}`);
+          if (el && window.QRCode) {
+            new QRCode(el, {
+              text: kb.Kanban_Serial,
+              width: 54,
+              height: 54,
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. INITIAL BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const envBadge = document.getElementById('env-badge');
+      if (!IS_PREVIEW) {
+        if (envBadge) {
+          envBadge.innerHTML = '<i class="fa-solid fa-database"></i> LIVE GAS';
+          envBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+        document.getElementById('demo-suppliers-panel').classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
