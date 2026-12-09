@@ -300,7 +300,7 @@
               <span>Masuk Ruang Supplier</span>
             </button>
 
-            <!-- 1-Click Demo Supplier Accounts (Preview Mode Only) -->
+            <!-- KBI_LOCAL_SUPPLIER_DEMO_START -->
             <div id="demo-suppliers-panel" class="pt-4 border-t border-slate-200">
               <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2 text-center">Simulasi Login 10 Supplier (Mode Preview)</p>
               <div class="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -321,6 +321,7 @@
                   <div class="text-[10px] text-slate-500">S006 / hilex2026</div>
                 </button>
               </div>
+              <!-- KBI_LOCAL_SUPPLIER_DEMO_END -->
             </div>
           </form>
         </div>
@@ -467,7 +468,14 @@
     // 1. AUTO-DETECT ENVIRONMENT (GOOGLE APPS SCRIPT LIVE vs PREVIEW)
     // =========================================================================
     const IS_GAS_ENV = (typeof google !== 'undefined' && google.script && google.script.run);
-    const IS_PREVIEW = !IS_GAS_ENV; // Otomatis FALSE (Live Spreadsheet) saat dibuka di script.google.com
+    const IS_STATIC_WEB_APP = !IS_GAS_ENV &&
+      /^https?:$/.test(window.location.protocol) &&
+      !['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const IS_PREVIEW = !IS_GAS_ENV && !IS_STATIC_WEB_APP;
+    if (IS_STATIC_WEB_APP && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .catch((error) => console.error('PWA service worker registration failed:', error));
+    }
     const FIXED_DOC_NO_REV = 'KBI/PR/QA/011-95/Rev.06';
     const STORAGE_KEY = 'KBI_PORTAL_UNIFIED_DB_V3';
 
@@ -526,6 +534,7 @@
     // =========================================================================
     // 3. SEED DATA FOR PREVIEW MODE (SHARES LOCALSTORAGE WITH Index.html)
     // =========================================================================
+    /* KBI_LOCAL_SUPPLIER_DATA_START */
     function getSeedSupplierDB() {
       return {
         users: [
@@ -595,6 +604,7 @@
       } catch (e) {}
       return getSeedSupplierDB();
     }
+    /* KBI_LOCAL_SUPPLIER_DATA_END */
 
     // =========================================================================
     // 4. BACKEND RPC WRAPPER (STRICTLY SCOPED TO SUPPLIER_CODE)
@@ -606,6 +616,18 @@
       }
 
       if (!IS_PREVIEW) {
+        if (IS_STATIC_WEB_APP) {
+          return fetch('/api/gas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: funcName, payload: requestPayload })
+          }).then(async (response) => {
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.message || 'Permintaan ke server gagal.');
+            return result;
+          });
+        }
+
         return new Promise((resolve, reject) => {
           if (typeof google === 'undefined' || !google.script || !google.script.run) {
             reject(new Error('Google Apps Script runtime tidak ditemukan.'));
@@ -617,6 +639,7 @@
         });
       }
 
+      /* KBI_LOCAL_SUPPLIER_RPC_START */
       return new Promise((resolve) => {
         setTimeout(() => {
           const db = loadLocalDB();
@@ -660,6 +683,7 @@
           resolve({ success: false, message: 'Unknown RPC function' });
         }, 120);
       });
+      /* KBI_LOCAL_SUPPLIER_RPC_END */
     }
 
     // =========================================================================
@@ -698,11 +722,13 @@
       }, 4000);
     }
 
+    /* KBI_LOCAL_SUPPLIER_DEMO_FUNCTION_START */
     function quickSupLogin(u, p) {
       document.getElementById('sup-login-user').value = u;
       document.getElementById('sup-login-pass').value = p;
       executeSupplierLogin(u, p);
     }
+    /* KBI_LOCAL_SUPPLIER_DEMO_FUNCTION_END */
 
     function handleSupplierLogin(e) {
       if (e && typeof e.preventDefault === 'function') {

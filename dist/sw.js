@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kbi-shell-v1';
-const SHELL_FILES = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const CACHE_NAME = 'kbi-shell-v2';
+const SHELL_FILES = ['/', '/kbi.html', '/manifest.webmanifest', '/internal.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)));
@@ -22,9 +22,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((response) => {
-        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put('/', response.clone()));
+        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, response.clone()));
         return response;
-      }).catch(() => caches.match('/'))
+      }).catch(() => caches.match(url.pathname))
     );
     return;
   }

@@ -1,7 +1,9 @@
 const ALLOWED_ACTIONS = new Set([
   'loginUser',
+  'loginSupplier',
   'logoutSession',
   'getAllPortalData',
+  'getSupplierOrders',
   'saveNewDN',
   'sendSupplierEmailNotif',
   'saveMasterPart',

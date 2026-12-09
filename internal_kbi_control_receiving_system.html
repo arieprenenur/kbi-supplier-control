@@ -1125,7 +1125,9 @@
     // 1. AUTO-DETECT GOOGLE APPS SCRIPT RUNTIME
     // =========================================================================
     const IS_GAS_ENV = (typeof google !== 'undefined' && google.script && google.script.run);
-    const IS_STATIC_WEB_APP = !IS_GAS_ENV && /^https?:$/.test(window.location.protocol);
+    const IS_STATIC_WEB_APP = !IS_GAS_ENV &&
+      /^https?:$/.test(window.location.protocol) &&
+      !['localhost', '127.0.0.1'].includes(window.location.hostname);
     const FIXED_DOC_NO_REV = 'KBI/PR/QA/011-95/Rev.06';
     const SUPPLIER_PORTAL_URL = window.location.origin + window.location.pathname;
     if (window.pdfjsLib) {

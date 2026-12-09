@@ -1,6 +1,6 @@
 # KBI Vercel Deployment
 
-This project publishes only the internal KBI app to Vercel. Google Sheets remains the database through the Apps Script API. Supplier Portal HTML and local mock data are not included in the Vercel build output.
+This project publishes the Supplier Portal at `/` and the internal KBI app at `/kbi.html`. Both use Google Sheets through the Apps Script API. Local mock data, seeded demo credentials, and the Apps Script backend source are not included in the Vercel build output.
 
 ## 1. Prepare Apps Script
 
@@ -40,10 +40,10 @@ The generated `dist/` folder and local environment files are ignored. Review the
    | `APP_ORIGIN` | Exact production origin, e.g. `https://your-project.vercel.app` (no trailing slash) |
 
 4. Deploy. After changing environment variables or Apps Script code, redeploy as needed.
-5. Visit the production URL, sign in with a rotated internal account, and verify data loads from the live spreadsheet. Verify login, DN upload, export, and warehouse scanning with authorized test data before launch.
+5. Visit the production URL to open the Supplier Portal. Open `/kbi.html` for the internal PPC, Master Part, and Warehouse app. Verify supplier login/data isolation and internal login/data loading against the live spreadsheet. Verify DN upload, export, and warehouse scanning with authorized test data before launch.
 
-The Vercel API rejects requests from origins other than `APP_ORIGIN`. Preview deployments will not work until a separately controlled preview origin is configured. Do not weaken this check or put the API secret in browser code.
+The Vercel API rejects requests from origins other than `APP_ORIGIN`. Preview deployments will not work until a separately controlled preview origin is configured. Do not weaken this check or put the API secret in browser code. Local `file://` and localhost previews intentionally retain mock data; use the deployed URL to test the live database.
 
 ## PWA notes
 
-The production build generates a web app manifest, a root-scoped service worker, and PNG app icons. It caches only the static app shell and icons; `/api/` requests and live user data are never cached. Install the app from the production HTTPS URL using the browser's install option.
+The production build generates separate Supplier and Internal web app manifests, a root-scoped service worker, and PNG app icons. It caches only the static app shell and icons; `/api/` requests and live user data are never cached. Install the relevant app from its production HTTPS page using the browser's install option.

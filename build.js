@@ -5,6 +5,7 @@ const zlib = require('node:zlib');
 const root = __dirname;
 const output = path.join(root, 'dist');
 const sourcePath = path.join(root, 'internal_kbi_control_receiving_system.html');
+const supplierSourcePath = path.join(root, 'portal_supplier_pt_kbi.html');
 
 function stripMarkedBlock(html, start, end, replacement = '') {
   const expression = new RegExp(
@@ -126,44 +127,86 @@ function makeIcon(size) {
 }
 
 function build() {
-  let html = fs.readFileSync(sourcePath, 'utf8');
-  html = stripMarkedBlock(html, '/* KBI_LOCAL_MOCK_DATA_START */', '/* KBI_LOCAL_MOCK_DATA_END */');
-  html = stripMarkedBlock(
-    html,
+  let internalHtml = fs.readFileSync(sourcePath, 'utf8');
+  internalHtml = stripMarkedBlock(internalHtml, '/* KBI_LOCAL_MOCK_DATA_START */', '/* KBI_LOCAL_MOCK_DATA_END */');
+  internalHtml = stripMarkedBlock(
+    internalHtml,
     '/* KBI_LOCAL_MOCK_RPC_START */',
     '/* KBI_LOCAL_MOCK_RPC_END */',
     "return Promise.reject(new Error('Mode database lokal tidak tersedia pada versi produksi.'));"
   );
 
-  const pwaLinks = [
-    '<link rel="manifest" href="/manifest.webmanifest" />',
-    '<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />',
-    '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />',
-    '<meta name="apple-mobile-web-app-capable" content="yes" />',
-    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />'
-  ].join('\n  ');
-  if (!html.includes('</head>')) throw new Error('HTML head closing tag not found.');
-  html = html.replace('</head>', `  ${pwaLinks}\n</head>`);
+  let supplierHtml = fs.readFileSync(supplierSourcePath, 'utf8');
+  supplierHtml = stripMarkedBlock(
+    supplierHtml,
+    '/* KBI_LOCAL_SUPPLIER_DATA_START */',
+    '/* KBI_LOCAL_SUPPLIER_DATA_END */'
+  );
+  supplierHtml = stripMarkedBlock(
+    supplierHtml,
+    '/* KBI_LOCAL_SUPPLIER_RPC_START */',
+    '/* KBI_LOCAL_SUPPLIER_RPC_END */',
+    "return Promise.reject(new Error('Mode database lokal tidak tersedia pada versi produksi.'));"
+  );
+  supplierHtml = stripMarkedBlock(
+    supplierHtml,
+    '<!-- KBI_LOCAL_SUPPLIER_DEMO_START -->',
+    '<!-- KBI_LOCAL_SUPPLIER_DEMO_END -->'
+  );
+  supplierHtml = stripMarkedBlock(
+    supplierHtml,
+    '/* KBI_LOCAL_SUPPLIER_DEMO_FUNCTION_START */',
+    '/* KBI_LOCAL_SUPPLIER_DEMO_FUNCTION_END */'
+  );
+
+  function addPwaLinks(html, manifestPath) {
+    const pwaLinks = [
+      `<link rel="manifest" href="${manifestPath}" />`,
+      '<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />',
+      '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />',
+      '<meta name="apple-mobile-web-app-capable" content="yes" />',
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />'
+    ].join('\n  ');
+    if (!html.includes('</head>')) throw new Error('HTML head closing tag not found.');
+    return html.replace('</head>', `  ${pwaLinks}\n</head>`)
+      .replace(/\r\n/g, '\n')
+      .replace(/^[\t ]+$/gm, '');
+  }
+  internalHtml = addPwaLinks(internalHtml, '/internal.webmanifest');
+  supplierHtml = addPwaLinks(supplierHtml, '/manifest.webmanifest');
 
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(path.join(output, 'icons'), { recursive: true });
-  fs.writeFileSync(path.join(output, 'index.html'), html);
-  fs.writeFileSync(path.join(output, 'manifest.webmanifest'), JSON.stringify({
-    name: 'KBI Internal Control & Receiving',
-    short_name: 'KBI Internal',
-    start_url: '/',
+  fs.writeFileSync(path.join(output, 'index.html'), supplierHtml);
+  fs.writeFileSync(path.join(output, 'kbi.html'), internalHtml);
+  const pwaManifest = (name, shortName, startUrl, description) => ({
+    name,
+    short_name: shortName,
+    start_url: startUrl,
     scope: '/',
     display: 'standalone',
     background_color: '#0F172A',
     theme_color: '#0F172A',
-    description: 'Internal PPC, Master Part, dan Warehouse Receiving — PT. Kyoraku Blowmolding Indonesia',
+    description,
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
     ]
-  }, null, 2));
-  fs.writeFileSync(path.join(output, 'sw.js'), `const CACHE_NAME = 'kbi-shell-v1';
-const SHELL_FILES = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+  });
+  fs.writeFileSync(path.join(output, 'manifest.webmanifest'), JSON.stringify(pwaManifest(
+    'KBI Supplier Portal',
+    'KBI Supplier',
+    '/',
+    'Portal Supplier Delivery Note dan Kanban — PT. Kyoraku Blowmolding Indonesia'
+  ), null, 2));
+  fs.writeFileSync(path.join(output, 'internal.webmanifest'), JSON.stringify(pwaManifest(
+    'KBI Internal Control & Receiving',
+    'KBI Internal',
+    '/kbi.html',
+    'Internal PPC, Master Part, dan Warehouse Receiving — PT. Kyoraku Blowmolding Indonesia'
+  ), null, 2));
+  fs.writeFileSync(path.join(output, 'sw.js'), `const CACHE_NAME = 'kbi-shell-v2';
+const SHELL_FILES = ['/', '/kbi.html', '/manifest.webmanifest', '/internal.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)));
@@ -186,9 +229,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((response) => {
-        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put('/', response.clone()));
+        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, response.clone()));
         return response;
-      }).catch(() => caches.match('/'))
+      }).catch(() => caches.match(url.pathname))
     );
     return;
   }
