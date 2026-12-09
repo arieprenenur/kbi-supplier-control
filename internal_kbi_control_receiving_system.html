@@ -1170,11 +1170,12 @@
       }
 
       window.addEventListener('beforeinstallprompt', (e) => {
+        const role = appState.currentUser && appState.currentUser.Role;
+        if (role !== 'WH' && role !== 'SUPERADMIN') return;
+
         e.preventDefault();
         deferredPwaPrompt = e;
-        if (appState.currentUser && (appState.currentUser.Role === 'WH' || appState.currentUser.Role === 'SUPERADMIN')) {
-          document.getElementById('pwa-banner').classList.remove('hidden');
-        }
+        document.getElementById('pwa-banner').classList.remove('hidden');
       });
     })();
 
@@ -2623,27 +2624,77 @@
       return lines;
     }
 
+    function parsePdfDateValue(text) {
+      const source = String(text || '')
+        .replace(/[‐‑‒–—−]/g, '-')
+        .replace(/\s+/g, ' ');
+      const monthNumbers = {
+        jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6,
+        jul: 7, aug: 8, agu: 8, sep: 9, oct: 10, okt: 10,
+        nov: 11, dec: 12, des: 12
+      };
+
+      function toIsoDate(yearText, monthText, dayText) {
+        let year = Number(yearText);
+        const month = Number(monthText);
+        const day = Number(dayText);
+        if (yearText.length === 2) year += 2000;
+        if (!Number.isInteger(year) || month < 1 || month > 12 || day < 1 || day > 31) return '';
+        const date = new Date(Date.UTC(year, month - 1, day));
+        if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
+        return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+
+      const numericPatterns = [
+        { regex: /\b(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\b/g, yearFirst: true },
+        { regex: /\b(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})\b/g, yearFirst: false }
+      ];
+      const numericMatches = [];
+      numericPatterns.forEach(({ regex, yearFirst }) => {
+        for (const match of source.matchAll(regex)) {
+          numericMatches.push({
+            index: match.index,
+            value: yearFirst
+              ? toIsoDate(match[1], match[2], match[3])
+              : toIsoDate(match[3], match[2], match[1])
+          });
+        }
+      });
+
+      const monthPattern = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|mei|jun(?:e)?|jul(?:y)?|aug(?:ust)?|agu|sep(?:t(?:ember)?)?|oct(?:ober)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?|des(?:ember)?';
+      const textPatterns = [
+        new RegExp(`\\b(\\d{1,2})[\\s./-]+(${monthPattern})[\\s,./-]+(\\d{2,4})\\b`, 'gi'),
+        new RegExp(`\\b(${monthPattern})[\\s,./-]+(\\d{1,2}),?[\\s./-]+(\\d{2,4})\\b`, 'gi')
+      ];
+      const textMatches = [];
+      textPatterns.forEach((regex, patternIndex) => {
+        for (const match of source.matchAll(regex)) {
+          const monthText = match[patternIndex === 0 ? 2 : 1].slice(0, 3).toLowerCase();
+          const dayText = match[patternIndex === 0 ? 1 : 2];
+          const yearText = match[3];
+          textMatches.push({
+            index: match.index,
+            value: toIsoDate(yearText, monthNumbers[monthText], dayText)
+          });
+        }
+      });
+
+      return numericMatches.concat(textMatches)
+        .filter((match) => match.value)
+        .sort((a, b) => a.index - b.index)
+        .map((match) => match.value)[0] || '';
+    }
+
     function parsePdfDate(lines, labelPattern) {
       const label = new RegExp(labelPattern, 'i');
-      const datePattern = /\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})\b/;
-      for (const line of lines) {
-        if (!label.test(line)) continue;
-        const match = line.match(datePattern);
-        if (!match) continue;
-        const parts = match[1].split(/[-/.]/);
-        let year;
-        let month;
-        let day;
-        if (parts[0].length === 4) {
-          [year, month, day] = parts;
-        } else {
-          [day, month, year] = parts;
-          if (year.length === 2) year = `20${year}`;
-        }
-        const monthNumber = Number(month);
-        const dayNumber = Number(day);
-        if (monthNumber < 1 || monthNumber > 12 || dayNumber < 1 || dayNumber > 31) return '';
-        return `${year}-${String(monthNumber).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+      const normalizedLines = (lines || []).map((line) => String(line || '').replace(/\s+/g, ' ').trim());
+      for (let index = 0; index < normalizedLines.length; index += 1) {
+        const line = normalizedLines[index];
+        const nextLine = normalizedLines[index + 1] || '';
+        if (!label.test(line) && !label.test(`${line} ${nextLine}`)) continue;
+
+        const date = parsePdfDateValue(`${line} ${nextLine} ${normalizedLines[index + 2] || ''}`);
+        if (date) return date;
       }
       return '';
     }
